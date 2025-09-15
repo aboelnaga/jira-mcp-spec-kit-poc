@@ -7,7 +7,10 @@
       "env": {
         "JIRA_URL": "https://instabug.atlassian.net",
         "JIRA_USERNAME": "your-email@company.com",
-        "JIRA_API_TOKEN": "your-api-token-here"
+        "JIRA_API_TOKEN": "your-api-token-here",
+        "CONFLUENCE_URL": "https://instabug.atlassian.net",
+        "CONFLUENCE_USERNAME": "your-email@company.com",
+        "CONFLUENCE_API_TOKEN": "your-api-token-here"
       }
     }
   }

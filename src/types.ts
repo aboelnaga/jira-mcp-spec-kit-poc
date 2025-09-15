@@ -4,6 +4,12 @@ export interface JiraConfig {
   apiToken: string;
 }
 
+export interface ConfluenceConfig {
+  url: string;
+  username: string;
+  apiToken: string;
+}
+
 export interface JiraIssue {
   id: string;
   key: string;
@@ -56,6 +62,50 @@ export interface ProcessedStory {
   references: {
     jiraUrl: string;
     relatedStories: string[];
+  };
+}
+
+export interface ConfluencePage {
+  id: string;
+  title: string;
+  body: {
+    storage: {
+      value: string;
+      representation: string;
+    };
+  };
+  _links: {
+    webui: string;
+  };
+}
+
+export interface TechnicalDoc {
+  metadata: {
+    pageId: string;
+    title: string;
+    url: string;
+  };
+  technicalFlow: {
+    frontend: string[];
+    backend: string[];
+    prerequisites: string[];
+  };
+  testScenarios: {
+    highLevel: string[];
+    frontendTests: string[];
+    backendTests: string[];
+    e2eTests: string[];
+  };
+  endpoints: Array<{
+    path: string;
+    method: string;
+    description: string;
+    authentication: boolean;
+  }>;
+  infrastructure: {
+    monitoring: string[];
+    alerts: string[];
+    performance: string[];
   };
 }
 

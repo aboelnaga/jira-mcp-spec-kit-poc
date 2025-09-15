@@ -12,7 +12,9 @@ import * as dotenv from 'dotenv';
 import { JiraClient } from './jira-client.js';
 import { StoryProcessor } from './story-processor.js';
 import { OutputFormatter } from './output-formatter.js';
-import { JiraConfig } from './types.js';
+import { ConfluenceClient } from './confluence-client.js';
+import { ConfluenceProcessor } from './confluence-processor.js';
+import { JiraConfig, ConfluenceConfig } from './types.js';
 
 // Load environment variables
 dotenv.config();
@@ -20,7 +22,9 @@ dotenv.config();
 class JiraSpecKitServer {
   private server: Server;
   private jiraClient: JiraClient | null = null;
+  private confluenceClient: ConfluenceClient | null = null;
   private storyProcessor: StoryProcessor;
+  private confluenceProcessor: ConfluenceProcessor;
   private outputFormatter: OutputFormatter;
 
   constructor() {
@@ -37,6 +41,7 @@ class JiraSpecKitServer {
     );
 
     this.storyProcessor = new StoryProcessor();
+    this.confluenceProcessor = new ConfluenceProcessor();
     this.outputFormatter = new OutputFormatter();
     this.setupToolHandlers();
   }
@@ -50,6 +55,21 @@ class JiraSpecKitServer {
       throw new McpError(
         ErrorCode.InvalidRequest,
         'Missing required environment variables: JIRA_URL, JIRA_USERNAME, JIRA_API_TOKEN'
+      );
+    }
+
+    return { url, username, apiToken };
+  }
+
+  private getConfluenceConfig(): ConfluenceConfig {
+    const url = process.env.CONFLUENCE_URL || process.env.JIRA_URL; // Often same as Jira
+    const username = process.env.CONFLUENCE_USERNAME || process.env.JIRA_USERNAME;
+    const apiToken = process.env.CONFLUENCE_API_TOKEN || process.env.JIRA_API_TOKEN;
+
+    if (!url || !username || !apiToken) {
+      throw new McpError(
+        ErrorCode.InvalidRequest,
+        'Missing required environment variables: CONFLUENCE_URL, CONFLUENCE_USERNAME, CONFLUENCE_API_TOKEN (or use JIRA_* equivalents)'
       );
     }
 
@@ -71,6 +91,23 @@ class JiraSpecKitServer {
       }
     }
     return this.jiraClient;
+  }
+
+  private async ensureConfluenceClient(): Promise<ConfluenceClient> {
+    if (!this.confluenceClient) {
+      const config = this.getConfluenceConfig();
+      this.confluenceClient = new ConfluenceClient(config);
+      
+      // Test connection
+      const connectionOk = await this.confluenceClient.testConnection();
+      if (!connectionOk) {
+        throw new McpError(
+          ErrorCode.InternalError,
+          'Failed to connect to Confluence. Check your configuration.'
+        );
+      }
+    }
+    return this.confluenceClient;
   }
 
   private setupToolHandlers() {
@@ -97,6 +134,34 @@ class JiraSpecKitServer {
               required: ['story_key'],
             },
           },
+          {
+            name: 'confluence_fetch_tech_doc',
+            description: 'Fetch a Confluence technical document and extract technical details, test scenarios, and automation requirements for /plan command',
+            inputSchema: {
+              type: 'object',
+              properties: {
+                page_id: {
+                  type: 'string',
+                  description: 'The Confluence page ID',
+                },
+                page_url: {
+                  type: 'string',
+                  description: 'The Confluence page URL (alternative to page_id)',
+                },
+                format: {
+                  type: 'string',
+                  enum: ['spec-kit', 'json', 'markdown'],
+                  description: 'Output format',
+                  default: 'spec-kit',
+                },
+              },
+              required: [],
+              oneOf: [
+                { required: ['page_id'] },
+                { required: ['page_url'] }
+              ],
+            },
+          },
         ],
       };
     });
@@ -105,6 +170,8 @@ class JiraSpecKitServer {
       switch (request.params.name) {
         case 'jira_fetch_story':
           return this.handleFetchStory(request.params.arguments);
+        case 'confluence_fetch_tech_doc':
+          return this.handleFetchTechDoc(request.params.arguments);
         default:
           throw new McpError(
             ErrorCode.MethodNotFound,
@@ -178,6 +245,79 @@ class JiraSpecKitServer {
       throw new McpError(
         ErrorCode.InternalError,
         `Failed to fetch Jira story: ${errorMessage}`
+      );
+    }
+  }
+
+  private async handleFetchTechDoc(args: any) {
+    try {
+      const { page_id, page_url, format = 'spec-kit' } = args;
+
+      if (!page_id && !page_url) {
+        throw new McpError(
+          ErrorCode.InvalidParams,
+          'Either page_id or page_url is required'
+        );
+      }
+
+      // Ensure Confluence client is initialized and connected
+      const confluenceClient = await this.ensureConfluenceClient();
+
+      // Fetch the page
+      let page;
+      if (page_id) {
+        page = await confluenceClient.getPageById(page_id);
+      } else {
+        page = await confluenceClient.getPageByUrl(page_url);
+      }
+      
+      // Process the page
+      const config = this.getConfluenceConfig();
+      const processedDoc = this.confluenceProcessor.processPage(page, config.url);
+
+      // Format output based on requested format
+      let content: string;
+      let contentType = 'text/plain';
+
+      switch (format) {
+        case 'spec-kit':
+          const specKitOutput = this.confluenceProcessor.formatAsSpecKit(processedDoc);
+          content = JSON.stringify(specKitOutput, null, 2);
+          contentType = 'application/json';
+          break;
+        case 'json':
+          content = JSON.stringify(processedDoc, null, 2);
+          contentType = 'application/json';
+          break;
+        case 'markdown':
+          content = this.confluenceProcessor.formatAsMarkdown(processedDoc);
+          contentType = 'text/markdown';
+          break;
+        default:
+          throw new McpError(
+            ErrorCode.InvalidParams,
+            `Invalid format: ${format}. Must be one of: spec-kit, json, markdown`
+          );
+      }
+
+      return {
+        content: [
+          {
+            type: 'text',
+            text: `Successfully fetched Confluence page "${processedDoc.metadata.title}":\n\n${content}`,
+          },
+        ],
+      };
+
+    } catch (error) {
+      if (error instanceof McpError) {
+        throw error;
+      }
+      
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+      throw new McpError(
+        ErrorCode.InternalError,
+        `Failed to fetch Confluence page: ${errorMessage}`
       );
     }
   }

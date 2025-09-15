@@ -21,7 +21,10 @@ Add this to your Cursor MCP settings (⌘+, → Extensions → MCP):
       "env": {
         "JIRA_URL": "https://your-company.atlassian.net",
         "JIRA_USERNAME": "your-email@company.com", 
-        "JIRA_API_TOKEN": "your-api-token-here"
+        "JIRA_API_TOKEN": "your-api-token-here",
+        "CONFLUENCE_URL": "https://your-company.atlassian.net",
+        "CONFLUENCE_USERNAME": "your-email@company.com",
+        "CONFLUENCE_API_TOKEN": "your-api-token-here"
       }
     }
   }
@@ -31,6 +34,7 @@ Add this to your Cursor MCP settings (⌘+, → Extensions → MCP):
 **Important**: Update the paths and credentials:
 - Change `cwd` to your actual project path
 - Update `JIRA_URL`, `JIRA_USERNAME`, and `JIRA_API_TOKEN` with your actual values
+- Update `CONFLUENCE_URL`, `CONFLUENCE_USERNAME`, and `CONFLUENCE_API_TOKEN` (can be same as Jira)
 
 ### 3. Restart Cursor
 
@@ -44,14 +48,25 @@ In Cursor, you can now use the Jira integration:
 - "Fetch Jira story PROJ-123 and create implementation plan"
 - "Get GCSI-647 from Jira in spec-kit format for development"
 - "Load Jira ticket ABC-456 and analyze requirements"
+- "Fetch Confluence technical document for page ID 12345 and extract test scenarios"
+- "Get technical details from Confluence page URL and create automation plan"
+- "Load both Jira story and Confluence tech doc for comprehensive planning"
 
-## Available Tool
+## Available Tools
 
 ### `jira_fetch_story`
 - **Purpose**: Fetch a Jira story and format it for spec-kit workflow
 - **Parameters**:
   - `story_key` (required): The Jira story key (e.g., "PROJ-123")
   - `format` (optional): Output format - "spec-kit" (default), "json", or "markdown"
+
+### `confluence_fetch_tech_doc`
+- **Purpose**: Fetch Confluence technical documentation and extract technical details, test scenarios, and automation requirements for /plan command
+- **Parameters**:
+  - `page_id` (optional): The Confluence page ID
+  - `page_url` (optional): The Confluence page URL (alternative to page_id)
+  - `format` (optional): Output format - "spec-kit" (default), "json", or "markdown"
+- **Note**: Either `page_id` or `page_url` must be provided
 
 ## Example Usage in Cursor
 
@@ -70,6 +85,16 @@ In Cursor, you can now use the Jira integration:
    "Get Jira story ABC-456 and create a development checklist based on the requirements"
    ```
 
+4. **Fetch Confluence technical documentation:**
+   ```
+   "Use confluence_fetch_tech_doc to get page ID 12345 and extract test scenarios"
+   ```
+
+5. **Comprehensive planning with both tools:**
+   ```
+   "Fetch both Jira story PROJ-123 and Confluence technical doc from URL https://company.atlassian.net/wiki/spaces/DEV/pages/12345 to create a complete implementation and testing plan"
+   ```
+
 ## Troubleshooting
 
 ### Server not starting
@@ -80,6 +105,8 @@ In Cursor, you can now use the Jira integration:
 ### Authentication issues
 - Double-check your Jira URL, username, and API token
 - Test connection with: `npm start test-connection`
+- Verify Confluence credentials if using separate tokens
+- Ensure you have access to the Confluence pages you're trying to fetch
 
 ### Tool not appearing
 - Restart Cursor completely
@@ -105,6 +132,32 @@ Instead of putting credentials in MCP config, you can use a `.env` file:
     }
   }
 }
-```
+
+## What You Get from Confluence Integration
+
+The Confluence integration extracts:
+
+### Technical Flow
+- **Frontend Implementation**: Step-by-step FE requirements and UI states
+- **Backend Implementation**: API endpoints, data flow, and business logic
+- **Prerequisites**: Setup requirements and dependencies
+
+### Test Scenarios  
+- **High-Level Scenarios**: User journey test cases
+- **Frontend Tests**: UI validation and interaction tests
+- **Backend Tests**: API and business logic tests
+- **E2E Tests**: End-to-end workflow tests
+
+### Automation Requirements
+- **Test Automation**: Scenarios that need automated testing
+- **API Endpoints**: Full endpoint documentation for API testing
+- **Infrastructure**: Monitoring, alerts, and performance considerations
+
+### Perfect for /plan Command
+The extracted information is formatted specifically for development planning:
+- Technical implementation details
+- Comprehensive test scenarios
+- Infrastructure considerations
+- Automation requirements
 
 This keeps your credentials out of Cursor's settings file.
