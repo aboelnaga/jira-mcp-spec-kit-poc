@@ -1,5 +1,5 @@
 import axios, { AxiosInstance } from 'axios';
-import { JiraConfig, JiraIssue } from './types';
+import { JiraConfig, JiraIssue } from './types.js';
 
 export class JiraClient {
   private client: AxiosInstance;

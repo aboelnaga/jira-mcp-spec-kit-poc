@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "jira-spec-kit": {
+      "command": "node",
+      "args": ["dist/mcp-server.js"],
+      "cwd": "/Users/mohamedaboelnaga/github/claudmcp",
+      "env": {
+        "JIRA_URL": "https://instabug.atlassian.net",
+        "JIRA_USERNAME": "your-email@company.com",
+        "JIRA_API_TOKEN": "your-api-token-here"
+      }
+    }
+  }
+}

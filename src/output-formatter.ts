@@ -1,4 +1,4 @@
-import { ProcessedStory, OutputOptions } from './types';
+import { ProcessedStory, OutputOptions } from './types.js';
 import * as fs from 'fs';
 import * as path from 'path';
 

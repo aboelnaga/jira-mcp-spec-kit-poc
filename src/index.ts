@@ -2,10 +2,10 @@
 
 import { Command } from 'commander';
 import * as dotenv from 'dotenv';
-import { JiraClient } from './jira-client';
-import { StoryProcessor } from './story-processor';
-import { OutputFormatter } from './output-formatter';
-import { JiraConfig, OutputOptions } from './types';
+import { JiraClient } from './jira-client.js';
+import { StoryProcessor } from './story-processor.js';
+import { OutputFormatter } from './output-formatter.js';
+import { JiraConfig, OutputOptions } from './types.js';
 
 // Load environment variables
 dotenv.config();

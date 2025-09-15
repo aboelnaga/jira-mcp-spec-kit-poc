@@ -3,16 +3,24 @@
   "version": "1.0.0",
   "description": "Proof of concept for connecting Jira to Cursor's spec-kit workflow",
   "main": "dist/index.js",
+  "type": "module",
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
     "dev": "ts-node src/index.ts",
+    "mcp": "node dist/mcp-server.js",
     "clean": "rm -rf dist"
   },
-  "keywords": ["jira", "spec-kit", "cursor", "poc"],
+  "keywords": [
+    "jira",
+    "spec-kit",
+    "cursor",
+    "poc"
+  ],
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.18.0",
     "axios": "^1.6.0",
     "commander": "^11.1.0",
     "dotenv": "^16.3.1"

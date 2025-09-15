@@ -1,4 +1,4 @@
-import { JiraIssue, ProcessedStory } from './types';
+import { JiraIssue, ProcessedStory } from './types.js';
 
 export class StoryProcessor {
   processStory(issue: JiraIssue, jiraUrl: string): ProcessedStory {
